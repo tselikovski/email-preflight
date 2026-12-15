@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-US">
+  <body>
+    <h1>December roundup</h1>
+    <p>Hi, {{ .Subscriber.FirstName }}!</p>
+    <p>Here’s what’s new this month.</p>
+
+    <a href="https://staging.example.org/news?utm_source=digest&amp;utm_medium=email&amp;utm_campaign=november">
+      Read the roundup
+    </a>
+
+    <a href="https://example.org/blog?utm_source=digest&amp;utm_medium=email&amp;utm_campaign=december@TrackLink">
+      Visit the blog
+    </a>
+
+    <footer>
+      <a href="{{ UnsubscribeURL }}">Unsubscribe</a>
+    </footer>
+  </body>
+</html>

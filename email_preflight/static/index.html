@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email Preflight · Campaign preflight</title>
+  <link rel="icon" href="/stamp.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/tools.js" defer></script>
+</head>
+<body>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="clock"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7m8-10v5l3 2"/></symbol>
+    <symbol id="eye"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="chain"><path d="m9 15 6-6m-5.5-2 2-2a5 5 0 0 1 7.5 7.5l-2 2m-10 5a5 5 0 0 1-2-8l2-2m0 10a5 5 0 0 0 5.5-1l2-2"/></symbol>
+    <symbol id="inbox"><path d="M3 13 6 4h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/></symbol>
+    <symbol id="plane" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M1 12 30 2 21 30 13 19 25 7 10 17Z"/><path fill="#759bff" stroke="none" d="M10 17 25 7 13 19 10 26Z"/></symbol>
+    <symbol id="help"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.3 2.4Q12 12 12 14m0 3h.01"/></symbol>
+    <symbol id="upload"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="download"><path d="M12 3v13m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="check"><path d="M5 12l4 4L19 6"/></symbol>
+    <symbol id="run"><path d="M8 3H4v4m12-4h4v4M8 21H4v-4m12 4h4v-4M7.5 12l3 3 6-6"/></symbol>
+    <symbol id="gear"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></symbol>
+    <symbol id="code"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="layers"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="server"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.5M7 17h.5"/></symbol>
+    <symbol id="trash"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/></symbol>
+    <symbol id="copy"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
+    <symbol id="cross"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="error"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="warning"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3ZM12 9v5m0 3h.01"/></symbol>
+    <symbol id="lock"><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#plane"/></svg>Email Preflight</div>
+    <span class="local"><i></i>Running locally</span>
+    <button id="historyBtn" class="plain" data-icon="clock">History</button>
+    <button id="guide" class="plain" data-icon="help">Help</button>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Campaign preflight</h1>
+      <div class="actions">
+        <button id="importBtn" data-icon="inbox">Import draft</button>
+        <button id="uploadBtn" data-icon="upload">Upload file</button>
+        <input hidden type="file" id="file" accept=".htm,.html,.txt,.tpl,.eml">
+        <button class="primary" data-icon="run" id="runBtn">Check email</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="panel source" aria-label="Source code">
+        <div id="importNote" hidden></div>
+        <details id="inboxInfo">
+          <summary>Subject &amp; preheader <span id="inboxState">Optional</span></summary>
+          <div class="inboxFields">
+            <label for="subject">Subject</label><input id="subject" placeholder="Email subject line" autocomplete="off">
+            <label for="preheader">Preheader</label><input id="preheader" placeholder="Detect from HTML or enter preview text" autocomplete="off">
+            <label class="inline"><input type="checkbox" id="checkInbox">Check inbox text</label>
+          </div>
+        </details>
+        <div class="tabs">
+          <div class="switch" role="group" aria-label="Source">
+            <button data-field="body" data-icon="code" aria-pressed="true">Email</button>
+            <button data-field="template" data-icon="layers" aria-pressed="false">Template</button>
+            <button data-field="rendered" data-icon="eye" aria-pressed="false" title="Paste HTML after template rendering">Output</button>
+            <button data-field="headers" data-icon="server" aria-pressed="false">SMTP</button>
+          </div>
+          <div class="tools">
+            <button id="copyBtn" data-icon="copy" aria-label="Copy code" title="Copy code"></button>
+            <button id="clearBtn" data-icon="trash" aria-label="Clear field" title="Clear field"></button>
+          </div>
+        </div>
+        <div class="editor">
+          <div id="paint" aria-hidden="true"></div>
+          <textarea id="editor" aria-label="Email HTML" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+        <div class="meta">
+          <span id="filename"></span>
+          <button class="plain" id="example">Load sample</button>
+          <span id="size"></span>
+        </div>
+        <div class="utility">
+          <button type="button" class="plain" id="previewBtn" data-icon="eye">Preview</button>
+          <button type="button" class="plain" id="linksBtn" data-icon="chain">Check URLs</button>
+          <button type="button" class="plain" id="undoBtn" hidden>Undo fix</button>
+          <button type="button" class="plain" id="sourceMode" hidden>Exit .eml</button>
+        </div>
+        <div class="controls">
+          <label for="campaign">utm_campaign</label>
+          <input id="campaign" placeholder="Optional" autocomplete="off">
+          <button id="options" data-icon="gear">Settings</button>
+        </div>
+      </section>
+      <section class="panel report" aria-labelledby="reportTitle">
+        <div class="reportHead">
+          <h2 id="reportTitle">Preflight results</h2>
+          <button class="plain" data-icon="download" id="downloadBtn" disabled>Download report</button>
+        </div>
+        <div class="summary" role="status">
+          <div>
+            <strong id="status">Loading sample…</strong>
+            <div id="counts"></div>
+          </div>
+          <img src="/stamp.svg" width="152" height="108" alt="">
+        </div>
+        <div id="filters" role="group" aria-label="Filter results" hidden>
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="error" aria-pressed="false">Errors</button>
+          <button data-filter="warning" aria-pressed="false">Warnings</button>
+        </div>
+        <div id="issues"></div>
+        <div id="stats"></div>
+        <details id="network" hidden><summary id="networkTitle"></summary><div id="networkList"></div></details>
+      </section>
+    </div>
+    <footer><span data-icon="lock">Local checks by default · External requests are optional</span><span>listmonk + Mandrill</span></footer>
+  </main>
+  <dialog id="drafts" aria-labelledby="draftTitle">
+    <button class="close iconClose" data-icon="cross" aria-label="Close"></button>
+    <h2 id="draftTitle">Import from listmonk</h2>
+    <p>Use a read-only API user. Credentials go to your selected listmonk server through this local app and are cleared when you close this window.</p>
+    <form id="connect" autocomplete="off">
+      <label class="entry">Server URL<input type="url" required id="base" placeholder="https://news.example.org"></label>
+      <label class="entry">API username<input required id="user" autocomplete="off"></label>
+      <label class="entry">API token<input type="password" required id="token" autocomplete="new-password"></label>
+      <button id="listBtn" class="primary">Find drafts</button>
+    </form>
+    <div id="listStatus" role="status"></div>
+    <div id="listResults"></div>
+    <div id="paging" hidden><button id="prevPage">Previous</button><button id="nextPage">Next</button></div>
+  </dialog>
+  <dialog id="layout" aria-labelledby="previewTitle">
+    <button class="close iconClose" data-icon="cross" aria-label="Close"></button>
+    <h2 id="previewTitle">Email preview</h2>
+    <div class="device"><button aria-pressed="true" id="desktop">Desktop</button><button aria-pressed="false" id="mobile">Mobile</button></div>
+    <p id="previewNote"></p>
+    <div id="envelope"><strong id="previewSubject"></strong><span id="previewText"></span></div>
+    <div id="frameWrap"><iframe sandbox referrerpolicy="no-referrer" title="Isolated email layout" id="frame"></iframe></div>
+  </dialog>
+  <dialog id="urls" aria-labelledby="urlTitle">
+    <button class="close iconClose" data-icon="cross" aria-label="Close"></button>
+    <h2 id="urlTitle">Check links and images</h2>
+    <p>Selected URLs, including query parameters, will be requested from external sites. Redirects are followed. A visit can trigger tracking or account actions. Skip personal and one-time URLs.</p>
+    <p>Links use HEAD. Images use GET. No cookies or login details are sent.</p>
+    <div id="urlItems"></div>
+    <div id="urlProgress" role="status"></div>
+    <div class="saveBar"><button class="plain" id="selectUrls">Select all</button><button id="verifyBtn" class="primary" disabled>Check selected</button></div>
+  </dialog>
+  <dialog id="past" aria-labelledby="pastTitle">
+    <button class="close iconClose" data-icon="cross" aria-label="Close"></button>
+    <h2 id="pastTitle">Check history</h2>
+    <p>Keep the last 20 checks in this browser for this local address. Only times, counts, and issue codes are stored. No email content or URLs.</p>
+    <label class="inline"><input type="checkbox" id="keepHistory">Save future checks</label>
+    <div id="snapshots"></div>
+    <button id="clearHistory" class="plain">Clear history</button>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <button class="close iconClose" data-icon="cross" aria-label="Close"></button>
+    <h2 id="settingsTitle">Preflight settings</h2>
+    <form id="rules" autocomplete="off">
+      <label class="entry">Allowed domains
+        <input id="allowed" placeholder="example.org, www.example.org" maxlength="4096">
+      </label>
+      <label class="entry">Blocked domains
+        <input id="blocked" placeholder="beta.example.org, preview.example.org" maxlength="4096">
+      </label>
+      <p>Enter each domain and subdomain separately, divided by commas. If you set an allowed list, other domains trigger a warning. Blocked domains always trigger an error.</p>
+      <fieldset>
+        <legend>Required elements</legend>
+        <label><input id="clicks" type="checkbox" checked>Click tracking · TrackLink</label>
+        <label><input id="opens" type="checkbox" checked>Open tracking pixel · TrackView</label>
+        <label><input id="unsubscribe" type="checkbox" checked>Unsubscribe link · UnsubscribeURL</label>
+        <label><input id="utm" type="checkbox" checked>UTM parameters</label>
+      </fieldset>
+      <details id="extras">
+        <summary>UTM values and senders</summary>
+        <div class="utmPair">
+          <label class="entry">utm_source<input id="utm_source" placeholder="newsletter" maxlength="128"></label>
+          <label class="entry">utm_medium<input id="utm_medium" placeholder="email" maxlength="128"></label>
+        </div>
+        <label class="entry">Allowed senders
+          <input id="senders" placeholder="news@example.org" maxlength="4096">
+        </label>
+        <p>These fields are optional. Enter email addresses separated by commas to check the From header in the SMTP tab.</p>
+      </details>
+      <div id="saveError" role="alert"></div>
+      <div class="saveBar">
+        <button type="button" class="plain" id="resetRules">Reset</button>
+        <button type="button" class="close cancel">Cancel</button>
+        <button type="submit" class="primary" id="saveRules">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="instructions" aria-labelledby="helpTitle">
+    <button class="close iconClose" data-icon="cross" aria-label="Close"></button>
+    <h2 id="helpTitle">How to check your email</h2>
+    <ol>
+      <li>Use <strong>Import draft</strong>, paste HTML into <strong>Email</strong>, or upload a file. A received .eml opens in output-only mode. Imports replace the local workspace.</li>
+      <li>If you use a shared template, paste it into <strong>Template</strong>. Include the footer with the unsubscribe link and tracking pixel.</li>
+      <li>In <strong>SMTP</strong>, you can add From, X-MC-Track, X-MC-GoogleAnalytics, and X-MC-GoogleAnalyticsCampaign, one header per line. Leave out passwords and API keys.</li>
+      <li>Enter the expected utm_campaign value and click <strong>Check email</strong> or press Ctrl+Enter (⌘+Enter on Mac). Click a line number in the results to jump to the code.</li>
+    </ol>
+    <p>Paste rendered HTML into <strong>Output</strong> to check it alongside your source. Local previews use sample values and block remote content. <strong>Check URLs</strong> contacts only selected destinations and their redirects. Fixes edit local copies only. Send a test email to confirm the final layout.</p>
+    <p>Settings stay on this device. Copy your edits before reloading the page or closing the tab. <strong>Download report</strong> saves the results as JSON.</p>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

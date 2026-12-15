@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "email-preflight"
+description = "Local pre-send checks for listmonk campaigns and Mandrill SMTP headers"
+version = "0.2.0"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Tim Tselikovski"}]
+keywords = ["listmonk", "mandrill", "email-marketing", "html-email", "utm", "preflight"]
+
+[project.scripts]
+email-preflight = "email_preflight.__main__:main"
+
+[tool.setuptools]
+packages = ["email_preflight"]
+
+[tool.setuptools.package-data]
+email_preflight = ["static/*"]

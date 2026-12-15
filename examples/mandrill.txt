@@ -1,0 +1,3 @@
+X-MC-Track: opens, clicks_htmlonly
+X-MC-GoogleAnalytics: example.org
+X-MC-GoogleAnalyticsCampaign: november

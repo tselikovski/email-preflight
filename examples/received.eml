@@ -1,0 +1,15 @@
+From: Team <news@example.org>
+To: Alex <alex@example.org>
+Subject: December roundup
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+<!doctype html>
+<html lang="en-US"><body>
+<div class="preheader" style="display:none">What's new this month</div>
+<h1>Hi Alex!</h1>
+<p>Catch up on the latest news.</p>
+<a href="https://example.org/news?utm_source=digest&amp;utm_medium=email&amp;utm_campaign=december">Read the roundup</a>
+<a href="https://example.org/unsubscribe">Unsubscribe</a>
+</body></html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en-US">
+  <body>
+    <div class="preheader" style="display:none">Three short trails to explore before lunch.</div>
+    <div style="max-width:560px;margin:0 auto;font:16px/1.5 Arial,sans-serif;color:#173b36">
+      <div style="padding:18px 24px;background:#163e36;color:#fff;font-size:13px;font-weight:bold;letter-spacing:2px">FIELD NOTES &nbsp; / &nbsp; 08</div>
+      <div style="background:#edf4e5;padding:24px">
+        <h1 style="font: bold 34px/1.06 Georgia,serif;letter-spacing:-1px;margin:0">A morning in<br>the redwoods</h1>
+        <p style="margin:18px 0 8px">Hi, {{ .Subscriber.FirstName }}!</p>
+        <p style="margin:0 0 20px">Start at the old footbridge. Follow the creek for a quiet mile, or climb the ridge for a view of the bay.</p>
+        <a style="display:inline-block;background:#175947;border-radius:6px;color:white;font-weight:bold;text-decoration:none;padding:11px 18px" href="https://example.org/trails?utm_source=digest&amp;utm_medium=email&amp;utm_campaign=redwoods@TrackLink">Explore all three trails →</a>
+      </div>
+      <div style="padding:18px 24px;font-size:13px;color:#51665e">
+        Field Notes &nbsp; · &nbsp; <a style="color:#175947" href="{{ UnsubscribeURL }}">Unsubscribe</a>
+        {{ TrackView }}
+      </div>
+    </div>
+  </body>
+</html>
