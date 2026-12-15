@@ -8,17 +8,21 @@ Check HTML newsletters before you send them. Email Preflight catches staging lin
 
 [Quick start](#quick-start) · [Screenshots](#screenshots) · [Settings](#settings) · [Import a draft](#import-a-listmonk-draft) · [Received email](#check-a-received-email) · [Chrome extension](#optional-chrome-extension) · [CLI](#command-line) · [Python API](#python-api)
 
-The editor, command-line tool, and Python API run locally. You can check a file without an account or internet access. Only **Import draft** and **Check URLs** make external requests. Email Preflight never sends campaigns or writes changes back to listmonk.
+The editor, command-line tool, and Python API run locally. You can check a file without an account or internet access. The optional Chrome extension reads the selected template from listmonk when you click **Check email**. **Import draft** contacts your listmonk server, and **Check URLs** contacts the destinations you select. Email Preflight never sends campaigns or writes changes back to listmonk.
 
 ## Quick start
 
-You'll need **Python 3.10 or later**. The app uses the standard library. Download and unzip the source code or clone the repository. Open a terminal in the folder containing `pyproject.toml` and run this command.
+[Download Email Preflight with the Chrome extension](https://github.com/tselikovski/email-preflight/releases/download/v0.3.0/email-preflight-0.3.0.zip) and unzip it. You'll need **Python 3.10 or later**. The app uses the standard library.
+
+Open a terminal in the extracted folder containing `pyproject.toml` and run this command.
 
 ```sh
 python3 -m email_preflight serve --open
 ```
 
 On macOS, you can also double-click **Email Preflight.command**. If your browser doesn't open, go to [the local app](http://127.0.0.1:8765/). Keep the terminal window open while you work. Press Ctrl+C there to stop the server. If port 8765 is busy, add `--port 9001` to the command.
+
+Want to check an email directly in listmonk? [Enable the included Chrome extension](#optional-chrome-extension) to add **Check email** next to **Preview**.
 
 ### Try the sample
 
@@ -135,12 +139,27 @@ The app skips blocked, local, suspected test, and recognized action URLs. It che
 
 ## Optional Chrome extension
 
-Start the local app at [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The extension requires this exact address. In Chrome, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and choose the [extension folder](extension/).
+### Check an email from the listmonk editor
 
-- Click the extension's toolbar icon to open the draft picker.
-- In a browser-based editor, select the HTML source, right-click, and choose **Check selected HTML in Email Preflight**. A new local tab opens with the selected text. Selecting a rendered page usually captures plain text without markup.
+1. Start [Email Preflight](#quick-start) at [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The extension requires this exact address.
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and choose the [extension folder](extension/). If you already loaded this folder, click **Reload** and refresh your listmonk tab.
+3. Open an existing campaign in listmonk. Click the extension’s toolbar icon and allow access to your listmonk site. Do this once per site. You can revoke access in Chrome’s extension settings.
+4. On the **Content** tab, click **Check email** next to **Preview**. A new local tab opens with the results. You can check unsaved edits as often as you like.
 
-The extension keeps the selection in memory for up to 30 seconds. Only a random ID appears in the URL. The extension doesn't read listmonk credentials or modify drafts.
+![The Check email button next to Preview on the Content tab in listmonk](docs/screenshots/listmonk-editor.png)
+
+The button checks the current HTML, subject, From address, and supported Mandrill headers. It reads the selected shared template using your signed-in listmonk session. No API token is needed. If the template is unavailable, the app displays a notice. Paste the missing layout into **Template** and run the check again.
+
+This checks the editor source without saving, sending, or requesting a rendered preview. Edits in Email Preflight stay local. For a saved draft with a rendered preview, use [Import draft](#import-a-listmonk-draft). For Markdown and plain text, export the rendered HTML first.
+
+Tested with the **Raw HTML**, **Rich text**, and **Visual** editors in listmonk 6.2.0. The button depends on the listmonk editor UI and may need updates for other versions.
+
+### Other shortcuts
+
+- Outside a campaign editor, click the toolbar icon to open the draft picker.
+- Select HTML source in a browser, right-click, and choose **Check selected HTML in Email Preflight**. Selecting a rendered page usually captures plain text without markup.
+
+The extension holds the email or selection in memory for up to 30 seconds. The local tab retrieves it once using a random ID in the URL. The extension skips recipient lists and unrelated custom headers.
 
 ## Command line
 

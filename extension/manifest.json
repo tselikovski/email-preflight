@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Email Preflight for listmonk",
-  "description": "Check selected email HTML in the local Email Preflight app or open the listmonk draft picker.",
-  "version": "0.2.0",
-  "permissions": ["contextMenus"],
+  "description": "Check the current listmonk email in the local Email Preflight app, including unsaved edits.",
+  "version": "0.3.0",
+  "permissions": ["contextMenus", "activeTab", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": {"service_worker": "worker.js"},
-  "action": {"default_title": "Import a listmonk draft"},
+  "action": {"default_title": "Enable Check email in listmonk or open the draft picker"},
   "content_scripts": [
     {"matches": ["http://127.0.0.1/*"], "js": ["receive.js"], "run_at": "document_idle"}
   ]

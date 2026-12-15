@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- Chrome extension 0.3.0 adds **Check email** next to **Preview** in the listmonk campaign editor. Check unsaved HTML, rich text, or visual content in the local app without an API token. The extension also works with Email Preflight 0.2.0.
+- Download the app and Chrome extension together in one ZIP. The extension is also available separately.
+
 ## 0.2.0
 
 ### Campaign checks
