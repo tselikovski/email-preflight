@@ -12,9 +12,7 @@
 
 ## Как проверить письмо
 
-[Скачайте исходный код с расширением для Chrome](https://github.com/tselikovski/email-preflight/archive/refs/heads/main.zip) и распакуйте архив.
-
-Скриншоты и инструкция относятся к ветке `main`. В [версии 0.3.0](https://github.com/tselikovski/email-preflight/releases/download/v0.3.0/email-preflight-0.3.0.zip) ещё нет массовой правки UTM и выбора трекинга для отдельного письма.
+[Скачайте Email Preflight 0.4.0 с расширением для Chrome](https://github.com/tselikovski/email-preflight/releases/download/v0.4.0/email-preflight-0.4.0.zip) и распакуйте архив.
 
 На macOS откройте **Email Preflight.command** двойным щелчком в Finder. Появится окно терминала, а в браузере откроется приложение на локальном порту 8765. Чтобы остановить сервер, нажмите Ctrl+C в этом окне.
 

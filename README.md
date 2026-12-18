@@ -12,9 +12,7 @@ The editor, command-line tool, and Python API run locally. You can check a file 
 
 ## Quick start
 
-[Download the current source with the Chrome extension](https://github.com/tselikovski/email-preflight/archive/refs/heads/main.zip) and unzip it. You'll need **Python 3.10 or later**. The app uses the standard library.
-
-The screenshots and instructions below cover the `main` branch. [Release 0.3.0](https://github.com/tselikovski/email-preflight/releases/download/v0.3.0/email-preflight-0.3.0.zip) predates the bulk UTM fix and per-email tracking controls.
+[Download Email Preflight 0.4.0 with the Chrome extension](https://github.com/tselikovski/email-preflight/releases/download/v0.4.0/email-preflight-0.4.0.zip) and unzip it. You'll need **Python 3.10 or later**. The app uses the standard library.
 
 Open a terminal in the extracted folder containing `pyproject.toml` and run this command.
 

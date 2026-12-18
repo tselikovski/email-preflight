@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Review static body links and fix the specified UTM values together for the current email. Undo the batch without losing subsequent tracking changes.
 - Choose Mandrill, listmonk or Off for clicks and opens separately. Review and undo local edits to the email, shared template and SMTP header.
