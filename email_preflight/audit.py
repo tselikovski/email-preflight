@@ -45,7 +45,7 @@ def check_action(action, report):
                "Start the field with a period, as in {{ .Subscriber.FirstName }}.")
 
 
-def check_element(el, report, counts, rules, smtp, campaign, seen_campaigns):
+def check_element(el, report, counts, rules, smtp, campaign, seen_campaigns, *, in_body):
     if el.tag == "script" or any(k.startswith("on") for k in el.attrs):
         report("warning", "html.script", "Active content in email",
                "Remove scripts and event handlers. Use standard links instead.")
@@ -115,10 +115,10 @@ def check_element(el, report, counts, rules, smtp, campaign, seen_campaigns):
         report("warning", "tracking.click", "Click tracking missing in listmonk",
                "Append @TrackLink to the URL inside href or use the TrackLink function.")
 
-    check_tags(url, host, tracked, smtp, rules, campaign, seen_campaigns, report)
+    check_tags(url, host, tracked, smtp, rules, campaign, seen_campaigns, report, in_body=in_body)
 
 
-def check_tags(url, host, tracked, smtp, rules, campaign, seen_campaigns, report):
+def check_tags(url, host, tracked, smtp, rules, campaign, seen_campaigns, report, *, in_body):
     params = parse_qs(url.query, keep_blank_values=True)
     auto = host in smtp.domains
     if auto and any(key.startswith("utm_") for key in params):
@@ -130,13 +130,15 @@ def check_tags(url, host, tracked, smtp, rules, campaign, seen_campaigns, report
     if rules.utm:
         for key in ("utm_source", "utm_medium"):
             expected = getattr(rules, key)
-            if expected and any(v and v != expected for v in params.get(key, [])):
+            if expected and any(v.strip() and v != expected for v in params.get(key, [])):
                 report("error", "utm.value", f"Unexpected {key} value",
                        f"Your settings specify “{expected[:80]}” for {key}. Check the URL.")
         missing = [k for k in UTM if not any(v.strip() for v in params.get(k, []))]
-        if missing and not auto:
-            report("warning", "utm.missing", "Missing UTM parameters",
-                   "Add values for " + ", ".join(missing) + " to the URL.")
+        if missing and (in_body or not auto):
+            detail = "Add values for " + ", ".join(missing) + " to the URL."
+            if auto:
+                detail += " Review Mandrill auto-tagging for this domain to avoid duplicate parameters."
+            report("error" if in_body else "warning", "utm.missing", "Missing UTM parameters", detail)
         duplicates = [k for k, values in params.items() if k.startswith("utm_") and len(values) > 1]
         if duplicates:
             report("warning", "utm.duplicate", "Duplicate UTM parameters",
@@ -156,10 +158,16 @@ def check_tags(url, host, tracked, smtp, rules, campaign, seen_campaigns, report
 
 def audit(body: str, *, template: str = "", headers: str = "", campaign: str = "",
           clicks: bool | None = None, opens: bool | None = None, utm: bool | None = None,
+          utm_source: str | None = None, utm_medium: str | None = None,
           subject: str | None = None, preheader: str | None = None,
           rendered: str = "", rendered_only: bool = False, rules: Rules | None = None) -> dict:
     """Check a listmonk marketing email and optional wrapper and SMTP overrides."""
     overrides = dict(clicks=clicks, opens=opens, utm=utm)
+    for key, value in (("utm_source", utm_source), ("utm_medium", utm_medium)):
+        if value is not None:
+            if len(value) > 4096:
+                raise ValueError("Limit each UTM value to 4,096 characters.")
+            overrides[key] = value.strip()
     rules = replace(rules or Rules(), **{k: v for k, v in overrides.items() if v is not None})
     issues = []
     counts = Counter(links=0, tracked=0, pixels=0, unsubscribe=0)
@@ -211,7 +219,7 @@ def audit(body: str, *, template: str = "", headers: str = "", campaign: str = "
             def report(*args):
                 add(*args, source, el.line)
 
-            check_element(el, report, counts, rules, smtp, campaign, seen_campaigns)
+            check_element(el, report, counts, rules, smtp, campaign, seen_campaigns, in_body=source == "body")
 
     if not campaign and len(seen_campaigns) > 1:
         add("warning", "utm.mixed", "Inconsistent utm_campaign values",

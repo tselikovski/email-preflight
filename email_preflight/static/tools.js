@@ -4,6 +4,7 @@ let received = false, previousFix = null, outputStale = false;
 const inbox = $("inboxInfo");
 function auditInput() {
   const data = {...fields, rendered_only:received, campaign:$("campaign").value};
+  if (!received) Object.assign(data, tracking.overrides());
   if (outputStale) data.rendered = "";
   if ($("checkInbox").checked) {
     data.subject = $("subject").value;
@@ -47,7 +48,8 @@ function setReceived(value) {
   received = value;
   document.querySelectorAll('[data-field="template"],[data-field="rendered"]').forEach(b => b.hidden = value);
   $("sourceMode").hidden = !value;
-  $("campaign").disabled = value || !$("utm").checked;
+  tracking.defaults(savedRules);
+  tracking.reset();
   if (!value) note("");
 }
 function replaceWorkspace(data) {
@@ -137,6 +139,7 @@ function addIssueAction(issue, info) {
     previousFix = {key:edit.key, value:fields[edit.key], outputStale, message:$("importNote").textContent};
     $("undoBtn").hidden = false;
     fields[edit.key] = edit.value;
+    tracking.edit(edit.key);
     invalidateOutput();
     switchTo(edit.key);
     stale();
@@ -149,6 +152,7 @@ $("undoBtn").onclick = async () => {
   const {key, value, outputStale:wasStale, message} = previousFix;
   forgetFix();
   fields[key] = value;
+  tracking.edit(key);
   outputStale = wasStale;
   note(message);
   switchTo(key);
@@ -370,9 +374,18 @@ $("verifyBtn").onclick = async () => {
 };
 
 async function initialize() {
+  // The local checker serves its UI at / only. Static previews have no audit API.
+  if (location.protocol === "file:" || location.pathname !== "/") {
+    document.querySelector("header").hidden = true;
+    document.querySelector("main").hidden = true;
+    $("startLocal").hidden = false;
+    return;
+  }
   try {
     const rules = await loadRules();
     fillRules(rules);
+    savedRules = rules;
+    tracking.defaults(rules);
     await example();
     document.body.dataset.preflightReady = "true";
     document.dispatchEvent(new Event("preflight-ready"));

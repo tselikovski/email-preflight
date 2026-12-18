@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Email Preflight · Campaign preflight</title>
-  <link rel="icon" href="/stamp.svg">
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
-  <script src="/tools.js" defer></script>
+  <link rel="icon" href="./stamp.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+  <script src="./tracking.js" defer></script>
+  <script src="./tools.js" defer></script>
 </head>
 <body>
-  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <svg class="sprites" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="clock"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7m8-10v5l3 2"/></symbol>
     <symbol id="eye"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="chain"><path d="m9 15 6-6m-5.5-2 2-2a5 5 0 0 1 7.5 7.5l-2 2m-10 5a5 5 0 0 1-2-8l2-2m0 10a5 5 0 0 0 5.5-1l2-2"/></symbol>
@@ -33,11 +34,16 @@
     <symbol id="lock"><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></symbol>
   </svg>
   <header><div class="wrap bar">
-    <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><use href="#plane"/></svg>Email Preflight</div>
+    <div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><use href="#plane"/></svg>Email Preflight</div>
     <span class="local"><i></i>Running locally</span>
     <button id="historyBtn" class="plain" data-icon="clock">History</button>
     <button id="guide" class="plain" data-icon="help">Help</button>
   </div></header>
+  <section id="startLocal" class="wrap panel" hidden>
+    <h1>Open Email Preflight locally</h1>
+    <p>To check a campaign, start <strong>Email Preflight.command</strong> on macOS or run <code>python3 -m email_preflight serve</code> from the project folder.</p>
+    <a href="http://127.0.0.1:8765/" referrerpolicy="no-referrer">Open the local app</a>
+  </section>
   <main class="wrap">
     <div class="heading">
       <h1>Campaign preflight</h1>
@@ -85,12 +91,25 @@
           <button type="button" class="plain" id="linksBtn" data-icon="chain">Check URLs</button>
           <button type="button" class="plain" id="undoBtn" hidden>Undo fix</button>
           <button type="button" class="plain" id="sourceMode" hidden>Exit .eml</button>
+          <button class="plain" id="options" data-icon="gear">Settings</button>
         </div>
-        <div class="controls">
-          <label for="campaign">utm_campaign</label>
-          <input id="campaign" placeholder="Optional" autocomplete="off">
-          <button id="options" data-icon="gear">Settings</button>
-        </div>
+        <section id="utmRules" hidden aria-labelledby="utmTitle">
+          <div class="trackHead">
+            <h3 id="utmTitle">Expected UTM values</h3>
+            <label><input id="emailUtm" type="checkbox" checked>Check UTM tags</label>
+          </div>
+          <div class="utmFields">
+            <label>utm_source<input id="emailSource" maxlength="4096" placeholder="Any value" autocomplete="off" spellcheck="false"></label>
+            <label>utm_medium<input id="emailMedium" maxlength="4096" placeholder="Any value" autocomplete="off" spellcheck="false"></label>
+            <label>utm_campaign<input id="campaign" maxlength="4096" placeholder="Any value" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <p id="utmHelp">Values must match exactly. Leave a field blank to keep that tag unchanged and only check that it’s present.</p>
+          <div id="utmActions">
+            <button type="button" class="primary" id="fixUtm" disabled>Fix UTM tags</button>
+            <button type="button" class="plain" id="undoUtm" hidden>Undo UTM fix</button>
+            <span id="utmFeedback" role="status"></span>
+          </div>
+        </section>
       </section>
       <section class="panel report" aria-labelledby="reportTitle">
         <div class="reportHead">
@@ -101,9 +120,32 @@
           <div>
             <strong id="status">Loading sample…</strong>
             <div id="counts"></div>
+            <button type="button" class="plain" id="utmResult" hidden></button>
           </div>
-          <img src="/stamp.svg" width="152" height="108" alt="">
+          <img src="./stamp.svg" width="152" height="108" alt="">
         </div>
+        <section id="tracking" hidden aria-labelledby="trackingTitle">
+          <div class="trackHead">
+            <h3 id="trackingTitle">Tracking for this email</h3>
+            <button type="button" class="plain" id="bothOff">Turn both off</button>
+          </div>
+          <p>X-MC-Track overrides Mandrill defaults for this email.</p>
+          <div id="choices"></div>
+          <div class="preview">
+            <button class="jump" id="editHeader">Edit SMTP</button>
+            <code id="headerPreview"></code>
+            <p id="htmlPreview"></p>
+            <p id="trackingNote"></p>
+            <div id="links" hidden></div>
+          </div>
+          <p id="message" role="status"></p>
+          <div class="trackActions">
+            <button class="primary" id="apply">Apply to local copy</button>
+            <button class="plain" id="discard" hidden>Discard</button>
+            <button class="plain" id="undoTracking" hidden>Undo</button>
+          </div>
+          <p class="scope">Local edits only. Copy changed fields to your sending app.</p>
+        </section>
         <div id="filters" role="group" aria-label="Filter results" hidden>
           <button data-filter="all" aria-pressed="true">All</button>
           <button data-filter="error" aria-pressed="false">Errors</button>
@@ -171,7 +213,7 @@
         <label><input id="clicks" type="checkbox" checked>Click tracking · TrackLink</label>
         <label><input id="opens" type="checkbox" checked>Open tracking pixel · TrackView</label>
         <label><input id="unsubscribe" type="checkbox" checked>Unsubscribe link · UnsubscribeURL</label>
-        <label><input id="utm" type="checkbox" checked>UTM parameters</label>
+        <label><input id="utm" type="checkbox" checked>Require UTM parameters on email body links</label>
       </fieldset>
       <details id="extras">
         <summary>UTM values and senders</summary>
@@ -199,7 +241,9 @@
       <li>Use <strong>Import draft</strong>, paste HTML into <strong>Email</strong>, or upload a file. A received .eml opens in output-only mode. Imports replace the local workspace.</li>
       <li>If you use a shared template, paste it into <strong>Template</strong>. Include the footer with the unsubscribe link and tracking pixel.</li>
       <li>In <strong>SMTP</strong>, you can add From, X-MC-Track, X-MC-GoogleAnalytics, and X-MC-GoogleAnalyticsCampaign, one header per line. Leave out passwords and API keys.</li>
-      <li>Enter the expected utm_campaign value and click <strong>Check email</strong> or press Ctrl+Enter (⌘+Enter on Mac). Click a line number in the results to jump to the code.</li>
+      <li>Under <strong>Tracking for this email</strong>, choose a service or Off for clicks and opens separately.</li>
+      <li>By default, each static web link in <strong>Email</strong> needs utm_source, utm_medium, and utm_campaign. Enter the values for this email to check and fix those tags together. Blank fields leave the corresponding tags unchanged.</li>
+      <li>Click <strong>Check email</strong> or press Ctrl+Enter (⌘+Enter on Mac). Click a line number in the results to jump to the code.</li>
     </ol>
     <p>Paste rendered HTML into <strong>Output</strong> to check it alongside your source. Local previews use sample values and block remote content. <strong>Check URLs</strong> contacts only selected destinations and their redirects. Fixes edit local copies only. Send a test email to confirm the final layout.</p>
     <p>Settings stay on this device. Copy your edits before reloading the page or closing the tab. <strong>Download report</strong> saves the results as JSON.</p>

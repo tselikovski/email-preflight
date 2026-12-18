@@ -14,6 +14,7 @@ class Mandrill:
 def parse_headers(text, add):
     settings = Mandrill()
     headers = {}
+    invalid_track = False
     supported = {"x-mc-track", "x-mc-googleanalytics", "x-mc-googleanalyticscampaign"}
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -24,6 +25,8 @@ def parse_headers(text, add):
             continue
         settings.supplied = True
         if not sep or not value.strip() or name in headers:
+            if name == "x-mc-track":
+                invalid_track = True
             add("error", "smtp.header", "Invalid Mandrill header",
                 f"Include {name} only once and give it a value.", "headers", number)
         headers[name] = (value.strip(), number)
@@ -32,11 +35,14 @@ def parse_headers(text, add):
                                      for v in text.splitlines()):
         add("warning", "smtp.unknown", "No tracking headers found",
             "Add X-MC-Track or X-MC-GoogleAnalytics. Account defaults are unknown.", "headers")
-    if "x-mc-track" in headers:
+    if "x-mc-track" in headers and not invalid_track:
         raw, line = headers["x-mc-track"]
         tokens = [part.strip().lower() for part in raw.split(",")]
         clicks = {"clicks", "clicks_all", "clicks_htmlonly", "clicks_textonly"}
-        if (len(tokens) > 2 or len(set(tokens)) != len(tokens)
+        if tokens == ["none"]:
+            # The editor uses this explicit opt-out instead of inheriting account defaults.
+            settings.opens = settings.clicks = False
+        elif (len(tokens) > 2 or len(set(tokens)) != len(tokens)
                 or set(tokens) - clicks - {"opens"} or len(set(tokens) & clicks) > 1):
             add("warning", "smtp.track", "Check X-MC-Track",
                 "The tracking modes conflict or contain an unknown value. For HTML, try opens, clicks_htmlonly. "

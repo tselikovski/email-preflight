@@ -5,6 +5,7 @@ import sys
 import unittest
 
 from email_preflight import audit
+from email_preflight.settings import Rules
 
 BASE = Path(__file__).resolve().parents[1]
 FOOTER = '<a href="{{ UnsubscribeURL }}">Отписаться</a>{{ TrackView }}'
@@ -50,8 +51,51 @@ class AuditTests(unittest.TestCase):
         self.assertCountEqual(codes(body + FOOTER, campaign="winter"),
                               ["utm.duplicate", "utm.missing", "utm.campaign"])
 
+    def test_blank_utm_reports_only_missing_even_with_expected_values(self):
+        rules = Rules(utm_source="digest", utm_medium="email")
+        for value in ("digest", "email", "winter"):
+            with self.subTest(value=value):
+                body = LINK.replace(value, "%20") + FOOTER
+                self.assertEqual(codes(body, rules=rules, campaign="winter"), ["utm.missing"])
+        self.assertEqual(codes(LINK.replace("digest", "Digest") + FOOTER, rules=rules), ["utm.value"])
+
+    def test_body_requires_nonempty_utm_on_each_link(self):
+        body = "\n".join([LINK,
+                          '<a href="https://example.org/a@TrackLink">First</a>',
+                          '<area href="https://example.org/b?utm_source=x&amp;utm_medium=%20'
+                          '&amp;utm_campaign=winter@TrackLink">',
+                          '<a href=\'{{ TrackLink "https://example.org/c?utm_medium=email" }}\'>More</a>',
+                          FOOTER])
+        report = audit(body)
+        self.assertEqual((report["errors"], report["warnings"]), (3, 0))
+        for issue, line, missing in zip(report["issues"], (2, 3, 4),
+                                        (("utm_source", "utm_medium", "utm_campaign"),
+                                         ("utm_medium",), ("utm_source", "utm_campaign"))):
+            self.assertEqual((issue["code"], issue["source"], issue["line"]), ("utm.missing", "body", line))
+            for key in ("utm_source", "utm_medium", "utm_campaign"):
+                self.assertEqual(key in issue["detail"], key in missing)
+
+    def test_mandrill_auto_tagging_does_not_replace_body_utm(self):
+        headers = "X-MC-GoogleAnalytics: example.org\nX-MC-GoogleAnalyticsCampaign: winter"
+        body = '<a href="https://example.org/news">Read</a>' + FOOTER
+        issue, = audit(body, headers=headers, clicks=False, campaign="winter")["issues"]
+        self.assertEqual((issue["severity"], issue["code"]), ("error", "utm.missing"))
+        self.assertIn("Mandrill", issue["detail"])
+        self.assertEqual(codes(body, headers=headers, clicks=False, utm=False), [])
+        self.assertEqual(codes(LINK + FOOTER, headers=headers), ["smtp.utm", "smtp.domain"])
+
+    def test_body_requirement_does_not_apply_to_template_or_output(self):
+        link = '<a href="https://example.org/news@TrackLink">Read</a>'
+        issue, = audit(LINK, template=SLOT + FOOTER + link)["issues"]
+        self.assertEqual((issue["severity"], issue["code"], issue["source"]),
+                         ("warning", "utm.missing", "template"))
+        rendered = link.replace("@TrackLink", "")
+        self.assertEqual(codes(rendered, rendered_only=True), [])
+        self.assertEqual(codes(LINK + FOOTER, rendered=rendered), [])
+
     def test_untracked_service_links(self):
-        for href in ("mailto:a@example.org", "#section", "tel:1234", "{{ MessageURL }}", "{{ ManageURL }}"):
+        for href in ("mailto:a@example.org", "#section", "tel:1234", "sms:1234",
+                     "{{ MessageURL }}", "{{ ManageURL }}", "{{ OptinURL }}"):
             self.assertEqual(codes(f'<a href="{href}">Go</a>' + FOOTER), [])
 
     def test_bad_href(self):
@@ -112,8 +156,21 @@ class AuditTests(unittest.TestCase):
                               ["smtp.utm", "smtp.domain", "utm.campaign"])
         self.assertEqual(codes(LINK.replace("example.org","www.example.org")+FOOTER, headers=headers), [])
 
+    def test_explicit_tracking_off_and_invalid_combinations(self):
+        self.assertEqual(codes(LINK + FOOTER, headers="X-MC-Track: none"), [])
+        for value in ("none, opens", "none, clicks", "none, none", "opnes"):
+            with self.subTest(value=value):
+                self.assertEqual(codes(LINK + FOOTER, headers="X-MC-Track: " + value), ["smtp.track"])
+
+    def test_repeated_tracking_header_has_no_order_dependent_mode(self):
+        for first, second in (("opens", "clicks"), ("clicks", "opens")):
+            headers = f"X-MC-Track: {first}\nX-MC-Track: {second}"
+            self.assertEqual(codes(LINK + FOOTER, headers=headers), ["smtp.header"])
+
     def test_cli_exit_codes(self):
         for body, flags, expected in [(FOOTER, [], 0), ("", [], 1),
+                                       ('<a href="https://example.org/@TrackLink">Go</a>'+FOOTER, [], 1),
+                                       ('<a href="https://example.org/@TrackLink">Go</a>'+FOOTER, ["--no-utm"], 0),
                                        (FOOTER+"{{ TrackView }}", [], 0),
                                        (FOOTER+"{{ TrackView }}", ["--strict"], 1)]:
             proc = subprocess.run([sys.executable, "-m", "email_preflight", "check", "-", "--json", *flags],

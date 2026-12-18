@@ -1,4 +1,5 @@
 from email.message import EmailMessage
+from html.parser import HTMLParser
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -6,13 +7,14 @@ from pathlib import Path
 import threading
 import unittest
 from unittest.mock import patch
+from urllib.parse import urljoin
 
 from email_preflight import audit
 from email_preflight.content import read_eml, snippet
 from email_preflight.links import targets, validate, verify, public
 from email_preflight.listmonk import Listmonk, ImportErrorMessage
 from email_preflight.preview import layout
-from email_preflight.server import Handler, dispatch
+from email_preflight.server import ASSETS, STATIC, Handler, dispatch
 from email_preflight.settings import Rules
 
 RULES = Rules()
@@ -26,6 +28,49 @@ def codes(**kwargs):
 
 
 class ContentTests(unittest.TestCase):
+    def test_homepage_assets_resolve_beside_index(self):
+        resources = []
+
+        class Resources(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                if tag in ("link", "script", "img"):
+                    resources.append(dict(attrs)["href" if tag == "link" else "src"])
+
+        index = STATIC / "index.html"
+        Resources().feed(index.read_text(encoding="utf-8"))
+        self.assertIn("/style.css", [urljoin("/", ref) for ref in resources])
+        for ref in resources:
+            with self.subTest(resource=ref):
+                name, _ = ASSETS[urljoin("/", ref)]
+                self.assertEqual(urljoin(index.as_uri(), ref), (STATIC / name).as_uri())
+                self.assertTrue((STATIC / name).is_file())
+
+    @patch("email_preflight.server.load_rules", return_value=Rules(
+        utm_source="default", utm_medium="other", blocked=frozenset({"example.org"})))
+    def test_per_email_rules_only_override_this_check(self, load):
+        body = '<a href="https://example.org/a?utm_source=news&amp;utm_medium=email&amp;utm_campaign=jan">A</a>'
+        data = dict(body=body, template=TEMPLATE, campaign="jan", utm_source=" news ",
+                    utm_medium="email", headers="X-MC-Track: clicks_htmlonly", clicks=False)
+
+        def issues(**overrides):
+            result = dispatch("/audit", {**data, **overrides})
+            return [item["code"] for item in result["issues"]]
+
+        self.assertEqual(issues(), ["link.blocked"])
+        self.assertEqual(issues(utm_source="News"), ["link.blocked", "utm.value"])
+        self.assertEqual(issues(utm_medium="", utm_source=""), ["link.blocked"])
+        self.assertEqual(issues(body=body.replace("utm_source=news", ""), utm_source=""),
+                         ["link.blocked", "utm.missing"])
+        self.assertEqual(issues(utm=False, utm_medium="other"), ["link.blocked"])
+        self.assertEqual(issues(body=body.replace("jan", "jan@TrackLink")), ["link.blocked", "smtp.clicks"])
+        with self.assertRaises(ValueError):
+            issues(utm_medium=True)
+        with self.assertRaises(ValueError):
+            issues(utm_source="x"*4097)
+        original = dispatch("/audit", {"body":body, "template":TEMPLATE})
+        self.assertCountEqual([issue["code"] for issue in original["issues"]],
+                              ["link.blocked", "utm.value", "utm.value", "tracking.click"])
+
     def test_inbox(self):
         self.assertEqual(codes(), [])
         self.assertCountEqual(codes(subject=""), ["subject.empty","preheader.empty"])

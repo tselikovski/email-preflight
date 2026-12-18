@@ -12,7 +12,9 @@ The editor, command-line tool, and Python API run locally. You can check a file 
 
 ## Quick start
 
-[Download Email Preflight with the Chrome extension](https://github.com/tselikovski/email-preflight/releases/download/v0.3.0/email-preflight-0.3.0.zip) and unzip it. You'll need **Python 3.10 or later**. The app uses the standard library.
+[Download the current source with the Chrome extension](https://github.com/tselikovski/email-preflight/archive/refs/heads/main.zip) and unzip it. You'll need **Python 3.10 or later**. The app uses the standard library.
+
+The screenshots and instructions below cover the `main` branch. [Release 0.3.0](https://github.com/tselikovski/email-preflight/releases/download/v0.3.0/email-preflight-0.3.0.zip) predates the bulk UTM fix and per-email tracking controls.
 
 Open a terminal in the extracted folder containing `pyproject.toml` and run this command.
 
@@ -54,10 +56,12 @@ To try these previews, upload the [Field Notes newsletter](examples/en-US/newsle
 1. Paste your HTML into **Email** or click **Upload file**. The upload goes to the selected tab. Use UTF-8 for source files. Try the [sample email](examples/en-US/body.html) and [shared template](examples/en-US/template.html) together.
 2. If you use a shared layout, paste the entire file into **Template**, including the footer. Include `{{ template "content" . }}` exactly once so the app knows where to insert the email.
 3. Open **Subject & preheader** and enter the subject line. Leave **Preheader** blank to look for preview text in the HTML, or enter the text yourself. Check that **Check inbox text** is on. The app looks for common preheader names and hidden text, so it may miss some layouts.
-4. Enter the expected **utm_campaign** value. If you leave it blank, the app compares campaign names across links and supported Mandrill headers.
+4. Under **Expected UTM values**, enter the source, medium and campaign for this email. A blank field leaves that tag unchanged and still checks for a value. Expand the link list to see details. **Fix UTM tags** adds, replaces and deduplicates the specified tags on static web links in **Email**. **Undo UTM fix** restores the previous values.
 5. If you use Mandrill, paste the relevant headers into **SMTP**, one per line. The app reads `From`, `X-MC-Track`, `X-MC-GoogleAnalytics`, and `X-MC-GoogleAnalyticsCampaign`. Leave out passwords and API keys. The [sample headers](examples/mandrill.txt) intentionally conflict with the sample email.
 6. If you have HTML rendered by listmonk or your email provider, paste it into **Output**. The app checks it alongside the source. Editing the email, template, or subject excludes the previous output from checks until you replace it.
 7. Click **Check email** or press Ctrl+Enter (Command+Enter on a Mac). Run the check again after manual edits.
+
+Under **Tracking for this email**, choose Mandrill, listmonk or Off separately for clicks and opens. Without an explicit `X-MC-Track`, Mandrill defaults are unknown and the saved tracking requirements apply. Choose both options to generate the header. The editor updates static links and keeps at most one listmonk pixel across **Email** and **Template** when configuring opens. Review the changes, then use **Apply to local copy** or **Discard**. **Undo** restores the previous tracking setup. Manual source edits clear tracking undo history. Copy each changed field, including **SMTP**, to your sending app before sending.
 
 Quick fixes can update a campaign value, add `@TrackLink` to a simple single-line link, or insert a missing tracking pixel or unsubscribe link. **Undo fix** restores the last quick edit until you change the code again. Copy the updated code from each tab back to your editor.
 
@@ -69,7 +73,7 @@ Review **errors** before sending. **Warnings** highlight choices that depend on 
 | --- | --- |
 | Links | Empty or relative URLs, unsupported schemes, HTTP links, test domains, and local addresses. Click tracking and UTM checks skip email, phone, SMS, valid in-page anchors, and recognized listmonk service links. |
 | listmonk | Click tracking with `@TrackLink` or `{{ TrackLink "…" }}`, one `{{ TrackView }}` across the email and template, and an unsubscribe link with `href="{{ UnsubscribeURL }}"`. |
-| Analytics | Missing, empty, or duplicate UTM parameters and inconsistent campaign names. The default parameters are `utm_source`, `utm_medium`, and `utm_campaign`. |
+| Analytics | By default, every static HTTP(S) link in **Email** requires nonempty `utm_source`, `utm_medium`, and `utm_campaign`. A missing value is an error on the link's line. The checker also flags duplicate parameters and inconsistent campaign names. |
 | Source HTML | Common mistakes in subscriber and campaign fields, unclosed template expressions, image URLs, missing `alt` attributes, and scripts. |
 | Mandrill | Duplicate headers, tracking settings that overlap with listmonk, and conflicts between manual UTM tags and automatic tagging. |
 | Inbox text | Missing or repeated text, likely placeholders, subjects over 70 characters, and preheaders over 120 characters. Length warnings are guidelines. |
@@ -99,6 +103,9 @@ Automatic detection looks for words such as `test`, `dev`, `staging`, and `sandb
 
 ### Tracking, UTM values, and senders
 
+- A link such as `https://example.org/news?utm_source=digest&utm_medium=email&utm_campaign=december` passes the UTM requirement. The optional campaign field sets the expected value. Leaving it blank still requires the parameter.
+- Mandrill auto-tagging does not waive the body requirement. Use a single tagging method to avoid duplicate parameters. If you rely entirely on automatic tagging, you can turn off UTM checks in Settings or use `--no-utm` for one CLI run.
+- Missing tags in a separate **Template** remain warnings unless Mandrill handles tagging for the domain. Dynamic URLs need manual review. Delivered HTML and **Output** skip source UTM requirements.
 - Under **Required elements**, choose whether to require click tracking, an open tracking pixel, an unsubscribe link, and UTM parameters. Turning off a tracking requirement leaves warnings about duplicate tracking in place.
 - Under **UTM values and senders**, set one expected value each for `utm_source` and `utm_medium`, such as `digest` and `email`. Set `utm_campaign` separately for each campaign.
 - To check the sender, enter comma-separated email addresses in **Allowed senders**. Include a line such as `From: news@example.org` in **SMTP**. A missing sender triggers a warning. An unexpected address or multiple From headers trigger an error.
@@ -201,7 +208,7 @@ Exit code **0** means the check passed under the selected rules. Code **1** mean
 
 ## Python API
 
-Pass the email HTML to `audit()` as a string. The optional `template`, `headers`, and `rendered` arguments also take text. Use `rendered_only=True` when the first argument contains the delivered HTML.
+Pass the email HTML to `audit()` as a string. The optional `template`, `headers`, and `rendered` arguments also take text. Use `rendered_only=True` when the first argument contains the delivered HTML. Set `utm_source`, `utm_medium` and `campaign` to check the expected values for one email.
 
 ```python
 from pathlib import Path
@@ -212,6 +219,8 @@ report = audit(
     (samples / "body.html").read_text(encoding="utf-8"),
     template=(samples / "template.html").read_text(encoding="utf-8"),
     subject="December roundup",
+    utm_source="digest",
+    utm_medium="email",
     campaign="december",
 )
 print(report["errors"], report["warnings"], report["issues"])

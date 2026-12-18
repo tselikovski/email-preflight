@@ -27,7 +27,16 @@ For browser or extension changes, use Node.js 18 or later. The extension tests s
 ```sh
 node --check email_preflight/static/app.js
 node --check email_preflight/static/tools.js
+node --check email_preflight/static/tracking.js
 node --test tests/extension.test.cjs
+```
+
+For the tracking and UTM browser test, run the app on port 8765 with default settings. From the project root, use a fresh Playwright CLI session.
+
+```sh
+playwright-cli open http://127.0.0.1:8765/
+playwright-cli run-code "$(cat tests/tracking.browser.js)"
+playwright-cli close
 ```
 
 ## Submit a pull request

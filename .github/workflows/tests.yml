@@ -35,6 +35,8 @@ jobs:
         with:
           node-version: "24"
       - run: node --check email_preflight/static/app.js
+      - run: node --check email_preflight/static/tracking.js
       - run: node --check email_preflight/static/tools.js
+      - run: node --check tests/tracking.browser.js
       - run: node --check extension/editor.js
       - run: node --test tests/extension.test.cjs

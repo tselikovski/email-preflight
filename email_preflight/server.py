@@ -16,6 +16,7 @@ ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/cs
           "/stamp.svg": ("stamp.svg", "image/svg+xml")}
 LIMIT = 2 * 1024 * 1024
 ROUTES = {"/settings", "/audit", "/drafts", "/draft", "/eml", "/preview", "/targets", "/verify"}
+ASSETS["/tracking.js"] = ("tracking.js", "text/javascript")
 ASSETS["/tools.js"] = ("tools.js", "text/javascript")
 
 
@@ -35,7 +36,7 @@ def dispatch(path, data):
         if not isinstance(data["url"], str) or type(data["image"]) is not bool:
             raise ValueError
         return verify(data["url"], data["image"], load_rules())
-    fields = {"body", "template", "headers", "campaign", "subject", "preheader", "rendered"}
+    fields = {"body", "template", "headers", "campaign", "utm_source", "utm_medium", "subject", "preheader", "rendered"}
     if "body" not in data:
         raise ValueError
     for key, value in data.items():

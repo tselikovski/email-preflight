@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Review static body links and fix the specified UTM values together for the current email. Undo the batch without losing subsequent tracking changes.
+- Choose Mandrill, listmonk or Off for clicks and opens separately. Review and undo local edits to the email, shared template and SMTP header.
+- Missing or blank `utm_source`, `utm_medium`, or `utm_campaign` on static email body links now fails the default check, including for Mandrill auto-tagged domains. The CLI returns 1 without requiring `--strict`.
+- A whitespace-only UTM value produces one missing-tag error even when an expected value is configured.
+- The checker recognizes a standalone `X-MC-Track: none` as tracking disabled. Repeated tracking headers report a header error without assuming the last mode wins.
+- Opening the HTML file directly now shows instructions for starting the local app.
+
 ## 0.3.0
 
 ### Added

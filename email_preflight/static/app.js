@@ -23,6 +23,8 @@ function icon(name) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg"), use = document.createElementNS(ns, "use");
   svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
   svg.setAttribute("aria-hidden", "true");
   use.setAttribute("href", "#" + name);
   svg.append(use);
@@ -86,6 +88,7 @@ function jump(issue) {
   if (paint.children[line-1]) editor.scrollTop = paint.children[line-1].offsetTop - 60;
 }
 function stale() {
+  tracking.refresh();
   revision++;
   report = null;
   $("downloadBtn").disabled = true;
@@ -140,8 +143,12 @@ function render() {
   $("stats").textContent = metrics.join(" · ");
   showIssues();
 }
+let queuedCheck = false;
 async function run(manual = true) {
-  if ($("runBtn").disabled) return;
+  if ($("runBtn").disabled) {
+    queuedCheck = true;
+    return;
+  }
   const version = ++revision;
   $("runBtn").disabled = true;
   $("status").textContent = "Checking email…";
@@ -161,7 +168,13 @@ async function run(manual = true) {
     stale();
     $("status").textContent = "Check failed";
     $("counts").textContent = e instanceof TypeError ? "Make sure the local server is running." : e.message;
-  } finally { $("runBtn").disabled = false; }
+  } finally {
+    $("runBtn").disabled = false;
+    if (queuedCheck) {
+      queuedCheck = false;
+      await run(false);
+    }
+  }
 }
 
 function update(value, name) {
@@ -171,13 +184,14 @@ function update(value, name) {
   if (current === "body" && fields.body === demo && $("campaign").value === "december" &&
       (!value || name || !value.includes("December roundup"))) $("campaign").value = "";
   fields[current] = value;
+  tracking.edit(current);
   if (name !== undefined) filenames[current] = name;
   stale();
   highlight();
 }
 editor.oninput = () => update(editor.value);
 editor.onscroll = () => paint.scrollTop = editor.scrollTop;
-$("campaign").oninput = stale;
+let savedRules = {};
 function toggleUtmFields() {
   $("utm_source").disabled = $("utm_medium").disabled = !$("utm").checked;
 }
@@ -190,9 +204,7 @@ function fillRules(rules) {
 async function loadRules() {
   const response = await fetch("/settings");
   if (!response.ok) throw new Error("Couldn’t read private/settings.json.");
-  const rules = await response.json();
-  $("campaign").disabled = received || !rules.utm;
-  return rules;
+  return response.json();
 }
 $("utm").onchange = toggleUtmFields;
 $("resetRules").onclick = () => fillRules({});
@@ -217,7 +229,8 @@ $("rules").onsubmit = async event => {
       $("saveError").textContent = response.status === 400 ? await response.text() : "Couldn’t save private/settings.json.";
       return;
     }
-    $("campaign").disabled = received || !data.utm;
+    tracking.defaults(data,savedRules);
+    savedRules = data;
     $("settings").close();
     stale();
     toast("Settings saved on this device");
@@ -283,6 +296,8 @@ async function example() {
     if (fields.body || current !== "body") return;
     fields.body = demo;
     $("campaign").value = "december";
+    tracking.reset();
+    tracking.refresh();
     switchTo("body");
     await run(false);
   } catch { stale(); toast("Couldn’t load the sample email."); }
